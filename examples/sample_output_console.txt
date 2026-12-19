@@ -1,0 +1,23 @@
+   user  system elapsed 
+  2.020   0.000   2.077 
+Individual change tests (irtchange)
+  Persons: 200 | occasions: 2 | dimensions: 1
+  Estimator: ML | p-values: asymptotic | alpha = 0.05
+
+Persons flagged as changed:
+  Wald   42 of 200 (21.0%) (39 increase, 3 decrease)
+  LR     39 of 200 (19.5%) (37 increase, 2 decrease)
+  Score  43 of 200 (21.5%) (40 increase, 3 decrease)
+Individual change tests: 200 persons, 2 occasions, 1 dimension(s)
+
+  test flagged  rate
+  Wald      42 21.0%
+    LR      39 19.5%
+ Score      43 21.5%
+
+Agreement between tests (flag patterns):
+pattern
+        - - -     - - SCORE    - LR SCORE      WALD - - WALD LR SCORE 
+          153             4             1             4            38 
+   0  0.8 
+0.03 0.36 

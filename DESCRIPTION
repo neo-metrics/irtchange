@@ -1,0 +1,27 @@
+Package: irtchange
+Type: Package
+Title: Hypothesis Tests of Individual Change Under Item Response Theory
+Version: 0.1.0
+Authors@R: person("Febrian", "Solikhin", role = c("aut", "cre"),
+    email = "febriansolikhin.2023@student.uny.ac.id")
+Description: Tests whether one person's latent trait changed between two or
+    more testing occasions, given calibrated item parameters. It provides the
+    Wald (Z) test, the likelihood ratio test and the score test (score ratio
+    index) of Finkelman, Weiss and Kim-Kang (2010)
+    <doi:10.1177/0146621609344844> and Wang and Weiss (2018)
+    <doi:10.1177/0146621617726787>, for unidimensional and compensatory
+    multidimensional dichotomous (1PL, 2PL, 3PL), graded response and
+    generalized partial credit items. Occasions may use different items or
+    have missing responses, as in adaptive testing. Optional parametric
+    bootstrap p-values give small-sample reference distributions, and a
+    simulation helper estimates Type I error and power for a planned design.
+License: GPL (>= 3)
+URL: https://github.com/neo-metrics/irtchange
+BugReports: https://github.com/neo-metrics/irtchange/issues
+Encoding: UTF-8
+Depends: R (>= 3.5.0)
+Imports: stats, graphics, utils
+Suggests: testthat (>= 3.0.0), knitr, rmarkdown
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+RoxygenNote: 7.3.1

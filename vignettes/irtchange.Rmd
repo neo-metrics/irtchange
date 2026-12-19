@@ -1,0 +1,152 @@
+---
+title: "Testing individual change with irtchange"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Testing individual change with irtchange}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+```{r}
+library(irtchange)
+```
+
+## The question
+
+A person takes a test twice, for example before and after treatment, or at
+the start and end of a course. Did *this person's* trait change, beyond what
+measurement error would produce? With calibrated item parameters, item
+response theory (IRT) answers this with a hypothesis test for each person.
+`irtchange` provides three such tests (Finkelman, Weiss, & Kim-Kang, 2010;
+Wang & Weiss, 2018): the Wald (Z) test, the likelihood ratio (LR) test and
+the score test.
+
+## Describe the items
+
+Item parameters come from an earlier calibration (for example with mirt or
+TAM). `ic_items()` accepts the usual IRT layout (`a`, `b`, `c`) or the
+slope-intercept layout (`a1`, `a2`, ..., `d`, `g`). Here we generate a
+generic 20-item graded response form with four categories.
+
+```{r}
+items <- ic_generate_items(20, model = "GRM", n_cat = 4, seed = 1)
+items
+```
+
+## Test change for a group of persons
+
+We simulate 200 persons. Half do not change; the other half improve by 0.8
+on the trait scale.
+
+```{r}
+set.seed(2)
+theta_pre <- rnorm(200)
+true_change <- rep(c(0, 0.8), each = 100)
+pre  <- ic_simulate(items, theta_pre)
+post <- ic_simulate(items, theta_pre + true_change)
+
+fit <- ic_change(items, list(pre, post))
+fit
+```
+
+Each row of `fit$results` holds one person's estimates, standard errors,
+the three statistics, their p-values and a decision.
+
+```{r}
+head(fit$results[, c("id", "theta_t1", "theta_t2", "z", "p_wald", "p_lr",
+                     "p_score", "decision_lr")])
+```
+
+The rejection rates match what we planted: low among persons who did not
+change, higher among those who did.
+
+```{r}
+tapply(fit$results$p_lr <= 0.05, true_change, mean)
+```
+
+`summary()` shows how often the tests agree, and `plot()` draws the
+occasion-2 estimates against the occasion-1 estimates.
+
+```{r, fig.width = 5, fig.height = 5}
+summary(fit)
+plot(fit, test = "lr")
+```
+
+## Different forms, missing responses and extreme patterns
+
+The occasions may use different items (parallel forms or adaptive tests).
+Give one item set per occasion, and code items a person did not take as
+`NA`. When a person answers every item at the lowest or highest category on
+an occasion, the maximum likelihood estimate is infinite; by default that
+occasion is scored by a maximum a posteriori estimate and the person is
+flagged in the `extreme` column.
+
+```{r}
+form_b <- ic_generate_items(15, model = "GRM", n_cat = 4, seed = 3)
+post_b <- ic_simulate(form_b, theta_pre + true_change)
+post_b[1:20, 1:5] <- NA
+fit_b <- ic_change(list(items, form_b), list(pre, post_b))
+table(fit_b$results$n_items)
+```
+
+## More than one dimension or more than two occasions
+
+With a multidimensional item set, the omnibus tests have one degree of
+freedom per dimension, and `fit$followup` gives a Z test for each dimension
+with p-values adjusted within each person (Benjamini-Hochberg by default).
+
+```{r}
+items2 <- ic_generate_items(30, model = "2PL", n_dims = 2, seed = 4)
+t1 <- matrix(0, 3, 2)
+t2 <- rbind(c(0, 0), c(1, 0), c(1, 1))
+fit2 <- ic_change(items2, list(ic_simulate(items2, t1, seed = 5),
+                               ic_simulate(items2, t2, seed = 6)))
+fit2$results[, c("id", "stat_lr", "p_lr", "decision_lr")]
+fit2$followup
+```
+
+Three or more occasions are tested together (H0: no change on any
+occasion), and the follow-up table compares every pair of occasions.
+
+## Small tests: bootstrap p-values
+
+The chi-square reference distribution is asymptotic. For short tests,
+`p_method = "bootstrap"` simulates each person's responses under the null
+(at the pooled estimate, on the items that person took) and recomputes the
+statistics.
+
+```{r}
+short <- ic_generate_items(10, model = "2PL", seed = 7)
+fit_s <- ic_change(short, list(ic_simulate(short, c(0, 0), seed = 8),
+                               ic_simulate(short, c(0, 1.5), seed = 9)),
+                   p_method = "bootstrap", n_boot = 99, seed = 10)
+fit_s$results[, c("id", "p_wald", "p_lr", "p_score")]
+```
+
+## Planning: is the form long enough?
+
+`ic_power()` estimates Type I error (`change = 0`) and power for a form at
+chosen trait levels, by simulation from the form's own item parameters. It
+replaces a fixed rule of thumb about test length with a check for the form
+at hand.
+
+```{r}
+ic_power(items, theta1 = c(-2, 0, 2), change = 0.8, n_rep = 200, seed = 11)
+```
+
+## References
+
+`ic_references()` lists the sources with the place in each source and a
+short statement from it.
+
+Finkelman, M. D., Weiss, D. J., & Kim-Kang, G. (2010). Item selection and
+hypothesis testing for the adaptive measurement of change. *Applied
+Psychological Measurement, 34*(4), 238-254.
+
+Wang, C., & Weiss, D. J. (2018). Multivariate hypothesis testing methods for
+evaluating significant individual change. *Applied Psychological
+Measurement, 42*(3), 221-239.
